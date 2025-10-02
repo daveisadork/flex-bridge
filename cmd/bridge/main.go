@@ -38,7 +38,7 @@ func main() {
 		mux.Handle("/", http.FileServer(http.Dir(*staticDir)))
 	}
 
-	srv := &http.Server{Addr: *addr, Handler: withCORS(mux)}
+	srv := &http.Server{Addr: *addr, Handler: withCOI(withCORS(mux))}
 
 	go func() {
 		log.Printf("listening on %s", *addr)
@@ -54,6 +54,18 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)
+}
+
+// withCOI adds COOP/COEP/CORP so SharedArrayBuffer works.
+// Enable this in dev; be aware COEP requires all cross-origin
+// subresources to be CORS-enabled or to send CORP: cross-origin.
+func withCOI(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
+		w.Header().Set("Cross-Origin-Embedder-Policy", "require-corp")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func withCORS(next http.Handler) http.Handler {
