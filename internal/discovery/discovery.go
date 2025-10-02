@@ -175,11 +175,11 @@ func (s *Service) broadcast(b []byte) {
 func (s *Service) closeAll() {
 	s.mu.Lock()
 	if s.c4 != nil {
-		s.c4.Close()
+		_ = s.c4.Close()
 		s.c4 = nil
 	}
 	if s.c6 != nil {
-		s.c6.Close()
+		_ = s.c6.Close()
 		s.c6 = nil
 	}
 	s.mu.Unlock()
